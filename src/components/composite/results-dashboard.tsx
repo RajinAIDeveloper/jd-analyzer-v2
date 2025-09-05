@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -134,28 +134,28 @@ export function ResultsDashboard({ workflowState, onStartNewAnalysis }: ResultsD
                           <CheckCircle className="h-4 w-4 text-green-500" />
                           Excellent
                         </span>
-                        <span>{workflowState.finalResults.executiveSummary.qualityDistribution.excellent}</span>
+                        <span>{workflowState.finalResults?.executiveSummary?.qualityDistribution?.excellent || 0}</span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="flex items-center gap-2">
                           <CheckCircle className="h-4 w-4 text-blue-500" />
                           Good
                         </span>
-                        <span>{workflowState.finalResults.executiveSummary.qualityDistribution.good}</span>
+                        <span>{workflowState.finalResults?.executiveSummary?.qualityDistribution?.good || 0}</span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="flex items-center gap-2">
                           <AlertTriangle className="h-4 w-4 text-yellow-500" />
                           Needs Work
                         </span>
-                        <span>{workflowState.finalResults.executiveSummary.qualityDistribution.needsWork}</span>
+                        <span>{workflowState.finalResults?.executiveSummary?.qualityDistribution?.needsWork || 0}</span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="flex items-center gap-2">
                           <XCircle className="h-4 w-4 text-red-500" />
                           Poor
                         </span>
-                        <span>{workflowState.finalResults.executiveSummary.qualityDistribution.poor}</span>
+                        <span>{workflowState.finalResults?.executiveSummary?.qualityDistribution?.poor || 0}</span>
                       </div>
                     </div>
                   </div>
@@ -163,7 +163,7 @@ export function ResultsDashboard({ workflowState, onStartNewAnalysis }: ResultsD
                   <div>
                     <h4 className="font-semibold mb-2">Key Insights</h4>
                     <ul className="space-y-1 text-sm">
-                      {workflowState.finalResults.executiveSummary.keyInsights.slice(0, 4).map((insight, idx) => (
+                      {(workflowState.finalResults?.executiveSummary?.keyInsights || []).slice(0, 4).map((insight, idx) => (
                         <li key={idx} className="flex items-start gap-2">
                           <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
                           {insight}
@@ -176,7 +176,7 @@ export function ResultsDashboard({ workflowState, onStartNewAnalysis }: ResultsD
                 <div>
                   <h4 className="font-semibold mb-2">Recommended Actions</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {workflowState.finalResults.executiveSummary.recommendedActions.slice(0, 6).map((action, idx) => (
+                    {(workflowState.finalResults?.executiveSummary?.recommendedActions || []).slice(0, 6).map((action, idx) => (
                       <div key={idx} className="flex items-center gap-2 text-sm p-2 bg-muted/50 rounded">
                         <TrendingUp className="h-3 w-3 text-primary" />
                         {action}
@@ -504,25 +504,25 @@ export function ResultsDashboard({ workflowState, onStartNewAnalysis }: ResultsD
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div className="text-center">
                         <div className="text-2xl font-bold text-red-600">
-                          ${workflowState.optimizationPlan.costBenefitAnalysis.totalImplementationCost.toLocaleString()}
+                          ${(workflowState.optimizationPlan?.costBenefitAnalysis?.totalImplementationCost || 0).toLocaleString()}
                         </div>
                         <div className="text-sm text-muted-foreground">Implementation Cost</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-green-600">
-                          ${workflowState.optimizationPlan.costBenefitAnalysis.annualSavings.toLocaleString()}
+                          ${(workflowState.optimizationPlan?.costBenefitAnalysis?.annualSavings || 0).toLocaleString()}
                         </div>
                         <div className="text-sm text-muted-foreground">Annual Savings</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold">
-                          {workflowState.optimizationPlan.costBenefitAnalysis.breakEvenPoint}
+                          {workflowState.optimizationPlan?.costBenefitAnalysis?.breakEvenPoint || 0}
                         </div>
                         <div className="text-sm text-muted-foreground">Months to Break Even</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-blue-600">
-                          {Math.round(workflowState.optimizationPlan.costBenefitAnalysis.threeYearROI)}%
+                          {Math.round(workflowState.optimizationPlan?.costBenefitAnalysis?.threeYearROI || 0)}%
                         </div>
                         <div className="text-sm text-muted-foreground">3-Year ROI</div>
                       </div>
@@ -629,18 +629,125 @@ export function ResultsDashboard({ workflowState, onStartNewAnalysis }: ResultsD
       )}
       {activeTab === 'optimization' && renderOptimizationTab()}
       {activeTab === 'automation' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Automation Opportunities</CardTitle>
-            <CardDescription>Detailed automation recommendations</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center py-8 text-muted-foreground">
-              <Zap className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>Detailed automation analysis coming soon...</p>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Automation Opportunities</CardTitle>
+              <CardDescription>AI-identified opportunities to automate manual tasks</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {workflowState.automationOpportunities?.length > 0 ? (
+                <div className="space-y-4">
+                  {/* Automation Summary */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <Card>
+                      <CardContent className="p-4 text-center">
+                        <div className="text-2xl font-bold text-blue-600">
+                          {(workflowState.automationOpportunities || []).filter(op => op.automationPotential === 'High').length}
+                        </div>
+                        <div className="text-sm text-muted-foreground">High-Potential Tasks</div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className="p-4 text-center">
+                        <div className="text-2xl font-bold text-green-600">
+                          {(workflowState.automationOpportunities || []).reduce((sum, op) => sum + op.annualTimeSavings, 0)}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Hours Saved/Year</div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className="p-4 text-center">
+                        <div className="text-2xl font-bold text-purple-600">
+                          ${(workflowState.automationOpportunities || []).reduce((sum, op) => sum + (op.implementationAnalysis?.estimatedCost || 0), 0).toLocaleString()}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Total Investment</div>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Automation Opportunities List */}
+                  <div className="space-y-4">
+                    {workflowState.automationOpportunities.map((opportunity, idx) => (
+                      <Card key={idx} className="hover:shadow-md transition-shadow">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <h4 className="font-semibold">{opportunity.taskDescription}</h4>
+                                <div className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                  opportunity.automationPotential === 'High' ? 'bg-red-100 text-red-700' :
+                                  opportunity.automationPotential === 'Medium' ? 'bg-yellow-100 text-yellow-700' :
+                                  'bg-green-100 text-green-700'
+                                }`}>
+                                  {opportunity.automationPotential} Potential
+                                </div>
+                              </div>
+                              
+                              {opportunity.recommendedTools && opportunity.recommendedTools.length > 0 && (
+                                <p className="text-sm text-muted-foreground mb-2">
+                                  <span className="font-medium">Tools:</span> {opportunity.recommendedTools.join(', ')}
+                                </p>
+                              )}
+                              
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                                <div>
+                                  <span className="font-medium">Time Savings:</span>
+                                  <div className="text-green-600">{opportunity.annualTimeSavings} hrs/year</div>
+                                </div>
+                                
+                                {opportunity.implementationAnalysis?.estimatedCost && (
+                                  <div>
+                                    <span className="font-medium">Implementation:</span>
+                                    <div className="text-blue-600">${opportunity.implementationAnalysis.estimatedCost.toLocaleString()}</div>
+                                  </div>
+                                )}
+                                
+                                {opportunity.implementationAnalysis?.technicalComplexity && (
+                                  <div>
+                                    <span className="font-medium">Complexity:</span>
+                                    <div>{opportunity.implementationAnalysis.technicalComplexity}</div>
+                                  </div>
+                                )}
+                                
+                                {opportunity.implementationAnalysis?.roiTimeline && (
+                                  <div>
+                                    <span className="font-medium">ROI Timeline:</span>
+                                    <div className="text-purple-600">{opportunity.implementationAnalysis.roiTimeline} months</div>
+                                  </div>
+                                )}
+                              </div>
+
+                              {opportunity.implementationAnalysis?.availableSolutions && (
+                                <div className="mt-3 pt-3 border-t">
+                                  <span className="text-sm font-medium">Available Solutions:</span>
+                                  <ul className="mt-1 text-xs space-y-1">
+                                    {opportunity.implementationAnalysis.availableSolutions.slice(0, 3).map((solution: string, solIdx: number) => (
+                                      <li key={solIdx} className="flex items-start gap-2">
+                                        <div className="w-1 h-1 rounded-full bg-primary mt-1.5 flex-shrink-0" />
+                                        {solution}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Zap className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No automation opportunities identified</p>
+                  <p className="text-sm mt-2">This may indicate highly strategic or creative roles with limited automation potential</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   )

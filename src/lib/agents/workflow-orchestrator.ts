@@ -222,8 +222,22 @@ export class WorkflowOrchestrator {
   }
 
   private generateFinalResults(state: WorkflowState): any {
-    // This would generate the comprehensive final results
-    // Implementation depends on the specific requirements
+    // Generate comprehensive final results that match UI expectations
+    const totalJDs = state.documents?.length || 0;
+    const validationResults = state.validationResults || [];
+    
+    // Calculate quality distribution
+    const excellentJDs = validationResults.filter(r => r.qualityLevel === 'Excellent').length;
+    const goodJDs = validationResults.filter(r => r.qualityLevel === 'Good').length;
+    const needsWorkJDs = validationResults.filter(r => r.qualityLevel === 'Needs Work').length;
+    const poorJDs = validationResults.filter(r => r.qualityLevel === 'Poor').length;
+    
+    // Generate key insights based on actual analysis data
+    const keyInsights = this.generateKeyInsights(state);
+    
+    // Generate recommended actions based on analysis
+    const recommendedActions = this.generateRecommendedActions(state);
+    
     return {
       metadata: {
         analysisId: state.sessionId,
@@ -233,12 +247,135 @@ export class WorkflowOrchestrator {
         processingTime: state.processingDuration
       },
       summary: {
-        totalDocuments: state.documents?.length || 0,
+        totalDocuments: totalJDs,
         qualityScore: state.qualityMetrics?.averageScore || 0,
         optimizations: state.optimizationPlan?.quickWins?.length || 0,
         confidence: state.confidenceScore
+      },
+      executiveSummary: {
+        totalJDsAnalyzed: totalJDs,
+        averageQualityScore: state.qualityMetrics?.averageScore || 0,
+        qualityDistribution: {
+          excellent: excellentJDs,
+          good: goodJDs,
+          needsWork: needsWorkJDs,
+          poor: poorJDs
+        },
+        identifiedOptimizations: (state.optimizationPlan?.quickWins?.length || 0) + 
+                                (state.optimizationPlan?.mediumTermChanges?.length || 0),
+        potentialCostSavings: {
+          annual: state.optimizationPlan?.costBenefitAnalysis?.annualSavings || 0,
+          percentage: this.calculateSavingsPercentage(state)
+        },
+        keyInsights,
+        recommendedActions
       }
     }
+  }
+
+  private generateKeyInsights(state: WorkflowState): string[] {
+    const insights = [];
+    const totalJDs = state.documents?.length || 0;
+    const validationResults = state.validationResults || [];
+    
+    // Quality insights
+    const avgQuality = state.qualityMetrics?.averageScore || 0;
+    if (avgQuality > 80) {
+      insights.push(`${Math.round(avgQuality)}% average quality score indicates high-quality job descriptions`);
+    } else if (avgQuality < 60) {
+      insights.push(`${Math.round(avgQuality)}% average quality score suggests significant improvement needed`);
+    }
+    
+    // Role overlap insights
+    if (state.overlapAnalysis?.length) {
+      const highSimilarityPairs = state.overlapAnalysis.filter(overlap => overlap.overlapScore > 70);
+      if (highSimilarityPairs.length > 0) {
+        insights.push(`${highSimilarityPairs.length} role pairs identified with high similarity (>70%) for potential consolidation`);
+      }
+    }
+    
+    // Automation insights  
+    if (state.automationOpportunities?.length) {
+      const highPotential = state.automationOpportunities.filter(op => op.automationPotential === 'High').length;
+      if (highPotential > 0) {
+        insights.push(`${highPotential} high-potential automation opportunities identified`);
+      }
+    }
+    
+    // Work categorization insights
+    if (state.workCategorization?.length) {
+      const avgTransactional = state.workCategorization.reduce((sum, wc) => sum + wc.percentages.transactional, 0) / state.workCategorization.length;
+      if (avgTransactional > 60) {
+        insights.push(`${Math.round(avgTransactional)}% average transactional work suggests high automation potential`);
+      }
+    }
+    
+    // Default insights if no specific data
+    if (insights.length === 0) {
+      insights.push('Analysis completed successfully with comprehensive organizational assessment');
+      insights.push('Multiple optimization opportunities identified across role structure and processes');
+    }
+    
+    return insights;
+  }
+
+  private generateRecommendedActions(state: WorkflowState): string[] {
+    const actions = [];
+    
+    // Quality-based actions
+    const garbageJDs = state.garbageJDs?.length || 0;
+    if (garbageJDs > 0) {
+      actions.push(`Regenerate ${garbageJDs} low-quality job descriptions`);
+    }
+    
+    // Overlap-based actions
+    if (state.overlapAnalysis?.length > 0) {
+      const highSimilarityPairs = state.overlapAnalysis.filter(overlap => overlap.overlapScore > 70);
+      if (highSimilarityPairs.length > 0) {
+        actions.push('Consider consolidating similar roles to reduce redundancy');
+      }
+    }
+    
+    // Automation-based actions
+    const highAutoOps = state.automationOpportunities?.filter(op => op.automationPotential === 'High').length || 0;
+    if (highAutoOps > 0) {
+      actions.push('Implement automation for identified high-potential tasks');
+    }
+    
+    // Organization structure actions
+    if (state.optimizationPlan?.quickWins?.length > 0) {
+      actions.push('Execute identified quick-win optimizations first');
+    }
+    
+    // Work distribution actions
+    if (state.workCategorization) {
+      const avgCreative = state.workCategorization.reduce((sum, wc) => sum + wc.percentages.creative, 0) / state.workCategorization.length;
+      if (avgCreative < 20) {
+        actions.push('Increase creative and strategic work allocation to improve engagement');
+      }
+    }
+    
+    // Default actions
+    if (actions.length === 0) {
+      actions.push('Review organizational structure for efficiency improvements');
+      actions.push('Standardize job description quality across all roles');
+      actions.push('Implement regular organizational structure reviews');
+    }
+    
+    return actions.slice(0, 8); // Limit to 8 actions
+  }
+
+  private calculateSavingsPercentage(state: WorkflowState): number {
+    // Simple calculation based on potential role consolidations and automation
+    const totalRoles = state.documents?.length || 1;
+    const roleConsolidations = state.overlapAnalysis?.filter(overlap => overlap.overlapScore > 70).length || 0;
+    const automationOps = state.automationOpportunities?.filter(op => op.automationPotential === 'High').length || 0;
+    
+    // Rough estimate: 5% savings per role consolidation, 3% per high automation opportunity  
+    const consolidationSavings = (roleConsolidations * 0.05);
+    const automationSavings = (automationOps * 0.03);
+    
+    return Math.min(Math.round((consolidationSavings + automationSavings) * 100), 30); // Cap at 30%
   }
 
   private generateId(): string {

@@ -10,12 +10,15 @@ import { AnalysisProgress } from './analysis-progress'
 import { ResultsDashboard } from './results-dashboard'
 import { WorkflowState, ProcessingProgress, AnalysisConfig } from '@/types'
 import { WorkflowOrchestrator } from '@/lib/agents/workflow-orchestrator'
-import { Play, Settings, BarChart3 } from 'lucide-react'
+import { InteractiveWorkflowCoordinator } from '@/components/interactive/interactive-workflow-coordinator'
+import { Play, Settings, BarChart3, Users, Zap } from 'lucide-react'
 
 type DashboardStep = 'upload' | 'configure' | 'analyzing' | 'results'
+type WorkflowMode = 'legacy' | 'interactive'
 
 export function JDAnalyzerDashboard() {
   const [currentStep, setCurrentStep] = useState<DashboardStep>('upload')
+  const [workflowMode, setWorkflowMode] = useState<WorkflowMode>('interactive')
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
   const [analysisConfig, setAnalysisConfig] = useState<AnalysisConfig>({
     includeHayEvaluation: true,
@@ -33,10 +36,15 @@ export function JDAnalyzerDashboard() {
 
   const handleConfigurationComplete = useCallback((config: AnalysisConfig) => {
     setAnalysisConfig(config)
-    setCurrentStep('analyzing')
-    // Start analysis with current files
-    startAnalysisWithFiles(uploadedFiles, config)
-  }, [uploadedFiles])
+    if (workflowMode === 'legacy') {
+      setCurrentStep('analyzing')
+      // Start analysis with current files
+      startAnalysisWithFiles(uploadedFiles, config)
+    } else {
+      // Interactive mode - directly proceed to configure step which contains the coordinator
+      setCurrentStep('configure')
+    }
+  }, [uploadedFiles, workflowMode])
 
   const startAnalysisWithFiles = useCallback(async (files: File[], config: AnalysisConfig) => {
     if (files.length === 0) {
@@ -119,7 +127,36 @@ export function JDAnalyzerDashboard() {
               </p>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
+              {/* Workflow Mode Toggle */}
+              <div className="flex items-center gap-2 px-3 py-1 rounded-lg border bg-muted/50">
+                <span className="text-sm font-medium">Mode:</span>
+                <div className="flex">
+                  <button
+                    onClick={() => setWorkflowMode('interactive')}
+                    className={`px-2 py-1 text-xs rounded-l-md border-r ${
+                      workflowMode === 'interactive' 
+                        ? 'bg-primary text-primary-foreground' 
+                        : 'bg-background hover:bg-muted'
+                    }`}
+                  >
+                    <Users className="w-3 h-3 inline mr-1" />
+                    Interactive
+                  </button>
+                  <button
+                    onClick={() => setWorkflowMode('legacy')}
+                    className={`px-2 py-1 text-xs rounded-r-md ${
+                      workflowMode === 'legacy' 
+                        ? 'bg-primary text-primary-foreground' 
+                        : 'bg-background hover:bg-muted'
+                    }`}
+                  >
+                    <Zap className="w-3 h-3 inline mr-1" />
+                    Legacy
+                  </button>
+                </div>
+              </div>
+              
               {/* Progress indicator */}
               <div className="flex items-center gap-2 text-sm">
                 <div className={`flex items-center gap-1 px-2 py-1 rounded ${
@@ -195,8 +232,28 @@ export function JDAnalyzerDashboard() {
           </div>
         )}
 
-        {/* Configuration Step */}
-        {currentStep === 'configure' && (
+        {/* Interactive Workflow Mode */}
+        {workflowMode === 'interactive' && currentStep === 'configure' && (
+          <div className="space-y-6">
+            <InteractiveWorkflowCoordinator
+              initialFiles={uploadedFiles}
+              analysisConfig={analysisConfig}
+              onComplete={(result) => {
+                setWorkflowState(result)
+                setCurrentStep('results')
+              }}
+              onError={(error) => {
+                setAnalysisError(error)
+              }}
+              onProgress={(progress) => {
+                setProcessingProgress(progress)
+              }}
+            />
+          </div>
+        )}
+
+        {/* Legacy Configuration Step */}
+        {workflowMode === 'legacy' && currentStep === 'configure' && (
           <div className="space-y-6">
             <AnalysisConfiguration
               initialConfig={analysisConfig}
@@ -207,8 +264,8 @@ export function JDAnalyzerDashboard() {
           </div>
         )}
 
-        {/* Analysis Step */}
-        {currentStep === 'analyzing' && (
+        {/* Legacy Analysis Step */}
+        {workflowMode === 'legacy' && currentStep === 'analyzing' && (
           <div className="space-y-6">
             <AnalysisProgress
               processingProgress={processingProgress}

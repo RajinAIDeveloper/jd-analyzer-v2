@@ -50,6 +50,73 @@ export interface JobMetadata {
   additionalWorkScope?: string // any extra work beyond JD responsibilities
 }
 
+// Interactive workflow types
+export interface UserDecision {
+  nodeId: string
+  decisionType: 'quality_review' | 'salary_input' | 'work_categorization' | 'context_input' | 'evaluation_review'
+  decision: any
+  timestamp: string
+  confidence?: number
+}
+
+export interface InteractionPoint {
+  id: string
+  nodeId: string
+  type: 'user_input' | 'user_confirmation' | 'user_review' | 'user_enhancement'
+  message: string
+  data?: any
+  required: boolean
+  completed: boolean
+  userResponse?: any
+}
+
+export interface QualityReviewDecision {
+  action: 'use' | 'enhance' | 'skip'
+  enhancedJD?: string
+  reason?: string
+  confidence: number
+}
+
+export interface SalaryInputData {
+  jdId: string
+  salary: number
+  headcount: number
+  currency: string
+  isAverage: boolean
+  additionalWorkScope?: string
+}
+
+export interface WorkCategorizationAdjustment {
+  jdId: string
+  originalPercentages: {
+    transactional: number
+    strategic: number
+    creative: number
+  }
+  adjustedPercentages: {
+    transactional: number
+    strategic: number
+    creative: number
+  }
+  additionalWork?: string[]
+  userNotes?: string
+}
+
+export interface ContextualInput {
+  organizationContext: {
+    industry: string
+    size: 'Small' | 'Medium' | 'Large' | 'Enterprise'
+    structure: 'Flat' | 'Hierarchical' | 'Matrix'
+    culture: string[]
+  }
+  evaluationContext: {
+    benchmarkRoles?: string[]
+    specificFactors?: string[]
+    priorityAreas?: string[]
+  }
+  customRequirements?: string
+}
+
 export interface ValidationResult {
   jdId: string
   overallScore: number
@@ -320,12 +387,14 @@ export interface WorkflowState {
   validationResults: ValidationResult[]
   garbageJDs: number[]
   qualityMetrics: QualityMetrics
+  qualityReviewDecisions?: Record<string, QualityReviewDecision>
   
   // Evaluation Phase
   hayAnalysis: HayAnalysis[]
   mercerAnalysis: MercerAnalysis[]
   workCategorization: WorkCategorization[]
   roleLevels: RoleLevel[]
+  salaryData?: SalaryInputData[] // Salary and context data from user input
   
   // Organizational Phase
   generatedOrganogram?: OrganogramData

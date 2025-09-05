@@ -72,10 +72,19 @@ export abstract class BaseAgent {
                            errorMessage.includes('403') ||
                            errorMessage.includes('API key')
         
+        const isNetworkError = errorMessage.includes('ECONNRESET') ||
+                              errorMessage.includes('ENOTFOUND') ||
+                              errorMessage.includes('ETIMEDOUT') ||
+                              errorMessage.includes('QUIC_PROTOCOL_ERROR') ||
+                              errorMessage.includes('CONNECTION_RESET') ||
+                              errorMessage.includes('fetch failed') ||
+                              errorMessage.includes('network error')
+        
         console.error(`Gemini API error (attempt ${attempt}):`, {
           error: errorMessage,
           isRateLimit,
           isAuthError,
+          isNetworkError,
           apiKeyUsed: apiKey ? `${apiKey.substring(0, 10)}...` : 'none'
         })
         
@@ -90,16 +99,33 @@ export abstract class BaseAgent {
           const waitTime = this.apiKeyManager.getEstimatedWaitTime()
           const waitMessage = waitTime > 0 ? 
             ` (estimated wait time: ${Math.ceil(waitTime / 1000)}s)` : ''
+          
+          // Provide user-friendly error messages
+          if (isNetworkError) {
+            throw new Error(`Network connectivity issues detected. Please check your internet connection and try again.`)
+          }
+          
+          if (isRateLimit) {
+            throw new Error(`API rate limits exceeded. Please wait a few minutes and try again${waitMessage}.`)
+          }
             
           throw new Error(`AI processing failed after ${maxRetries} attempts${waitMessage}: ${errorMessage}`)
         }
         
-        // Wait before next retry if rate limited
+        // Wait before next retry based on error type
+        let delay = this.calculateBackoffDelay(attempt - 1)
+        
         if (isRateLimit) {
-          const delay = Math.min(this.calculateBackoffDelay(attempt), 60000) // Max 1 minute
+          delay = Math.min(delay, 60000) // Max 1 minute for rate limits
           console.log(`Rate limit detected, waiting ${delay}ms before retry...`)
-          await this.sleep(delay)
+        } else if (isNetworkError) {
+          delay = Math.min(delay * 1.5, 30000) // Longer delay for network issues, max 30s
+          console.log(`Network error detected, waiting ${delay}ms before retry...`)
+        } else {
+          console.log(`API error, waiting ${delay}ms before retry...`)
         }
+        
+        await this.sleep(delay)
       }
     }
     
